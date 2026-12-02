@@ -40,7 +40,7 @@ class CarroSerializer(serializers.ModelSerializer):
     def validate_placa(self, value):
         """Normaliza e valida a placa nos padrões antigo (ABC1234) ou Mercosul (ABC1D23)."""
         placa_formatada = value.strip().upper().replace("-", "")
-        padrao_placa = r"^[A-Z]{3}-[0-9][A-Z0-9][0-9]{2}$"
+        padrao_placa = r"^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$"
         if not re.match(padrao_placa, placa_formatada):
             raise serializers.ValidationError(
                 "Placa inválida. Use o padrão antigo (ABC1234) ou Mercosul (ABC1D23)."
