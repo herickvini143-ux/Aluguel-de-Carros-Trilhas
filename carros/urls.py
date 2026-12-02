@@ -1,3 +1,4 @@
+"""Rotas da API de veículos usando DefaultRouter do DRF."""
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from .views import CarroViewSet
