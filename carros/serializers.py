@@ -31,7 +31,7 @@ class CarroSerializer(serializers.ModelSerializer):
     def validate_ano(self, value):
         """Valida se o ano do veículo está entre 1990 e o próximo ano."""
         ano_maximo = date.today().year + 1
-        if value < 1900 or value > ano_maximo:
+        if value < 1990 or value > ano_maximo:
             raise serializers.ValidationError(
                 f"O ano do veículo deve estar entre 1990 e {ano_maximo}."
             )
