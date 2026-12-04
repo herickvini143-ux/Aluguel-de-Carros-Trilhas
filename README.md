@@ -8,6 +8,7 @@
   * João Gabriel Sousa Coelho
   * Isabelle Beckaman
   * Paulianny Moraes
+  * Helen Joyce Trindade da Silva
 
 ---
 
