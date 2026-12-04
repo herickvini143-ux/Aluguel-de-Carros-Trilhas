@@ -1,0 +1,713 @@
+{
+  "info": {
+    "_postman_id": "21a1b2c3-d4e5-4f6a-8b9c-0d1e2f3a4b5c",
+    "name": "API Aluguel de Carros - Grupo 21 (Trilhas)",
+    "description": "Coleção completa de testes automatizados e manuais da API REST de Locação de Veículos (Django + DRF). Cobre todos os verbos HTTP (GET, POST, PUT, PATCH, DELETE), filtros, ações de alugar/devolver, resumo da frota e cenários de erro obrigatórios (400, 404, 405 e 409).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "carro_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Fluxo Principal - Sucesso (200, 201, 204)",
+      "description": "Testes de sucesso cobrindo POST (201), GET lista e filtros (200), GET detalhe (200), PUT (200), PATCH (200), ações /alugar/ e /devolver/ (200), /resumo/ (200) e DELETE (204).",
+      "item": [
+        {
+          "name": "POST - Cadastrar Carro 1 (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "var jsonData = pm.response.json();",
+                  "pm.collectionVariables.set('carro_id', jsonData.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"modelo\": \"Onix Plus\",\n    \"marca\": \"Chevrolet\",\n    \"placa\": \"ABC1D23\",\n    \"ano\": 2024,\n    \"valor_diaria\": \"125.00\",\n    \"categoria\": \"economico\",\n    \"disponivel\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/carros/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                ""
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created - Carro Cadastrado",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"modelo\": \"Onix Plus\",\n    \"marca\": \"Chevrolet\",\n    \"placa\": \"ABC1D23\",\n    \"ano\": 2024,\n    \"valor_diaria\": \"125.00\",\n    \"categoria\": \"economico\",\n    \"disponivel\": true\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/carros/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "carros",
+                    ""
+                  ]
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"id\": 1,\n    \"modelo\": \"Onix Plus\",\n    \"marca\": \"Chevrolet\",\n    \"placa\": \"ABC1D23\",\n    \"ano\": 2024,\n    \"valor_diaria\": \"125.00\",\n    \"categoria\": \"economico\",\n    \"disponivel\": true,\n    \"criado_em\": \"2026-12-04T09:30:00.123456-03:00\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST - Cadastrar Carro 2 SUV (201 Created)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"modelo\": \"Compass\",\n    \"marca\": \"Jeep\",\n    \"placa\": \"XYZ9K88\",\n    \"ano\": 2025,\n    \"valor_diaria\": \"260.00\",\n    \"categoria\": \"suv\",\n    \"disponivel\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/carros/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Listar Todos os Carros (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Filtrar por Categoria e Disponibilidade (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/?categoria=economico&disponivel=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "categoria",
+                  "value": "economico"
+                },
+                {
+                  "key": "disponivel",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Buscar Carro por ID (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/{{carro_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "{{carro_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT - Atualização Completa do Carro (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"modelo\": \"Onix Plus Premier\",\n    \"marca\": \"Chevrolet\",\n    \"placa\": \"ABC1D23\",\n    \"ano\": 2025,\n    \"valor_diaria\": \"145.00\",\n    \"categoria\": \"sedan\",\n    \"disponivel\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/carros/{{carro_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "{{carro_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH - Atualização Parcial da Diária (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"valor_diaria\": \"139.90\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/carros/{{carro_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "{{carro_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Alugar Carro Disponível (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/{{carro_id}}/alugar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "{{carro_id}}",
+                "alugar",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Resumo da Frota com Carro Alugado (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/resumo/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "resumo",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Devolver Carro Alugado (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/{{carro_id}}/devolver/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "{{carro_id}}",
+                "devolver",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE - Remover Carro (204 No Content)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/{{carro_id}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "{{carro_id}}",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Cenários de Erro Obrigatórios (400, 404, 405, 409)",
+      "description": "Validação de todas as regras de negócio e erros HTTP exigidos na entrega.",
+      "item": [
+        {
+          "name": "POST - Erro 400 Bad Request (Ano Inválido)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"modelo\": \"Fusca\",\n    \"marca\": \"Volkswagen\",\n    \"placa\": \"OLD1985\",\n    \"ano\": 1985,\n    \"valor_diaria\": \"80.00\",\n    \"categoria\": \"economico\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/carros/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Erro 400 Bad Request (Placa Repetida)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"modelo\": \"Compass Longitude\",\n    \"marca\": \"Jeep\",\n    \"placa\": \"XYZ9K88\",\n    \"ano\": 2025,\n    \"valor_diaria\": \"270.00\",\n    \"categoria\": \"suv\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/carros/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Erro 404 Not Found (ID Inexistente)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/99999/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "99999",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Erro 405 Method Not Allowed (GET em /alugar/)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 405 Method Not Allowed', function () {",
+                  "    pm.response.to.have.status(405);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/2/alugar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "2",
+                "alugar",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Erro 409 Conflict (Devolver Carro Já Disponível)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 409 Conflict', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/2/devolver/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "2",
+                "devolver",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Alugar Carro 2 (Setup para Erro 409)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/2/alugar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "2",
+                "alugar",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Erro 409 Conflict (Alugar Carro Já Alugado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code é 409 Conflict', function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/carros/2/alugar/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "carros",
+                "2",
+                "alugar",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
