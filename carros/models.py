@@ -58,6 +58,11 @@ class Carro(models.Model):
     )
     disponivel = models.BooleanField(default=True)  # Define se o carro está livre na frota
     criado_em = models.DateTimeField(auto_now_add=True)  # Registra automaticamente data e hora de criação
+    filial = models.ForeignKey(
+        Filial,
+        on_delete=models.PROTECT,
+        related_name="carros",
+    )
 
     class Meta:
         # Ordena a listagem dos veículos do mais recente para o mais antigo
