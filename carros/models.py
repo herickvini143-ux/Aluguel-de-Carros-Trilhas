@@ -62,6 +62,8 @@ class Carro(models.Model):
         Filial,
         on_delete=models.PROTECT,
         related_name="carros",
+        null=True,
+        blank=True,
     )
 
     class Meta:
