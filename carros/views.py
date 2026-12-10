@@ -2,9 +2,31 @@ from rest_framework import viewsets
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 from rest_framework import status
-from .models import Carro
-from .serializers import CarroSerializer
+from .models import Aluguel, Carro, Cliente, Filial
+from .serializers import (
+    AluguelSerializer,
+    CarroSerializer,
+    ClienteSerializer,
+    FilialSerializer,
+)
 
+class FilialViewSet(viewsets.ModelViewSet):
+    """ViewSet CRUD para gerenciamento de filiais."""
+
+    queryset = Filial.objects.all()
+    serializer_class = FilialSerializer
+
+class ClienteViewSet(viewsets.ModelViewSet):
+    """ViewSet CRUD para gerenciamento de clientes."""
+
+    queryset = Cliente.objects.all()
+    serializer_class = ClienteSerializer
+
+class AluguelViewSet(viewsets.ModelViewSet):
+    """ViewSet CRUD para gerenciamento de aluguéis."""
+
+    queryset = Aluguel.objects.all()
+    serializer_class = AluguelSerializer
 
 class CarroViewSet(viewsets.ModelViewSet):
     """ViewSet base para operações CRUD de veículos."""
@@ -37,25 +59,25 @@ class CarroViewSet(viewsets.ModelViewSet):
         carro.disponivel = False
         carro.save()
         return Response(
-                        {"mensagem": "Carro alugado com sucesso."},
-                        status=status.HTTP_200_OK,
-                    )
+            {"mensagem": "Carro alugado com sucesso."},
+            status=status.HTTP_200_OK,
+        )
 #Ação para devolver um carro
-    @action(detail=True, methods=["post"])
-    def devolver(self, request, pk=None):
-        carro = self.get_object()
-#Verifica se o carro já está disponível
-        if carro.disponivel:
-            return Response(
-                {"erro": "Este carro já está disponível."},
-                status=status.HTTP_409_CONFLICT,
-            )
-        carro.disponivel = True
-        carro.save()
+@action(detail=True, methods=["post"])
+def devolver(self, request, pk=None):
+    carro = self.get_object()
+    #Verifica se o carro já está disponível
+    if carro.disponivel:
         return Response(
-                        {"mensagem": "Carro devolvido com sucesso."},
-                        status=status.HTTP_200_OK,
-                    )
+            {"erro": "Este carro já está disponível."},
+                status=status.HTTP_409_CONFLICT,
+        )
+    carro.disponivel = True
+    carro.save()
+    return Response(
+        {"mensagem": "Carro devolvido com sucesso."},
+        status=status.HTTP_200_OK,
+    )
 #Resumo da frota de carros
 @api_view(["GET"])
 def resumo(request):
