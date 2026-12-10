@@ -111,7 +111,7 @@ class AluguelSerializer(serializers.ModelSerializer):
 
         if encerrado: 
             if not getattr(aluguel, "data_devolucao", None) and hasattr(aluguel, "data_devolucao"):
-                aluguel.data_devolucao = timezone.localdate()
+                aluguel.data_devolucao = timezone.now()
                 aluguel.save(update_fields=["data_devolucao"])
             if carro.disponivel is not True:
                 carro.disponivel = True
@@ -134,6 +134,7 @@ class AluguelSerializer(serializers.ModelSerializer):
             carro_anterior.disponivel = True 
             carro_anterior.save(update_fields=["disponivel"]) 
         self._sincronizar_disponibilidade(aluguel)
+        return aluguel
 
 class CarroSerializer(serializers.ModelSerializer):
     """Serializer principal do modelo Carro com validações de entrada."""
@@ -147,6 +148,7 @@ class CarroSerializer(serializers.ModelSerializer):
             "ano",
             "valor_diaria",
             "categoria",
+            "filial",
             "disponivel",
             "criado_em",
         ]
