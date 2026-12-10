@@ -33,11 +33,15 @@ class CarroViewSet(viewsets.ModelViewSet):
     queryset = Carro.objects.all().order_by("-criado_em")
     serializer_class = CarroSerializer
 #Filtra os carros com base na categoria e disponibilidade
-    def get_queryset(self):
+    def get_queryset(self)
+        "Retorna os carros filtrando opicionalmente por ?filial=, ?categoria= e ?disponivel="
         queryset = super().get_queryset()
+        filial_id = self.request.query_params.get("filial")
         categoria = self.request.query_params.get("categoria")
         disponivel = self.request.query_params.get("disponivel")
 
+        if filial_id:
+            queryset = queryset.filter(filial_id=filial_id)
         if categoria:
             queryset = queryset.filter(categoria=categoria)
         if disponivel is not None:
