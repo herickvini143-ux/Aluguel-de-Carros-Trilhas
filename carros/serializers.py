@@ -36,6 +36,50 @@ class ClienteSerializer(serializers.ModelSerializer):
         """Normaliza e valida a CNH com 11 dígitos numéricos."""
         return self._validar_11_digitos(value, "CNH")
 
+class AluguelSerializer(serializers.ModelSerializer):
+   """Serializer do model Aluguel com validação de datas e valor total."""
+
+    class Meta:
+        model = Aluguel
+        fields = [
+            "id",
+            "carro",
+            "cliente",
+            "data_retirada",
+            "data_prevista_devolucao",
+            "data_devolucao",
+            "valor_total",
+            "status",
+        ]
+        read_only_fields = ["id"]
+
+    def validate_valor_total(self, value):
+        """Exige valor total positivo para a locação."""
+        if value <= 0:
+            raise serializers.ValidationError(
+                "O valor total deve ser maior que zero."
+            )
+        return value
+
+    def validate(self, data):
+        """Garante que a data prevista de devolução seja posterior à data de retirada."""
+        data_retirada = attr.get(
+            "data_retirada", getattr(self.instance, "data_retirada", None)
+        )
+        data_prevista = attr.get(
+            "data_prevista_devolucao",
+            getattr(self.instance, "data_prevista_devolucao", None),
+        )
+        if data_retirada and data_prevista and data_prevista <= data_retirada:
+            raise serializers.ValidationError(
+                {
+                    "data_prevista_devolucao": (
+                        "A data prevista de devolução deve ser posterior à data de retirada."
+                    )
+                }  
+            )
+        return attrs
+
 class CarroSerializer(serializers.ModelSerializer):
     """Serializer principal do modelo Carro com validações de entrada."""
     class Meta:
