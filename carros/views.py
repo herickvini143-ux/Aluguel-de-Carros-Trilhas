@@ -1,3 +1,4 @@
+from django.db.models import ProtectedError
 from rest_framework import viewsets
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
@@ -9,6 +10,40 @@ from .serializers import (
     ClienteSerializer,
     FilialSerializer,
 )
+
+class ProtectedDestroyMixin:
+    """Converte ProtectedError em HTTP 409 Conflict ao tentar excluir registro em uso."""
+
+    mensagem_conflito = (
+        "Não é possível excluir este registro porque ele está vinculado a outros dados."
+    )
+
+    def destroy(self, request, *args, **kwargs):
+        """Intercepta bloqueio por PROTECT na exclusão e retorna HTTP 409 Conflict."""
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {"detail": self.mensagem_conflito},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+class ProtectedDestroyMixin:
+    """Converte ProtectedError em HTTP 409 Conflict ao tentar excluir registro em uso."""
+
+    mensagem_conflito = (
+        "Não é possível excluir este registro porque ele está vinculado a outros dados."
+    )
+
+    def destroy(self, request, *args, **kwargs):
+        """Intercepta bloqueio por PROTECT na exclusão e retorna HTTP 409 Conflict."""
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {"detail": self.mensagem_conflito},
+                status=status.HTTP_409_CONFLICT,
+            )
 
 class FilialViewSet(viewsets.ModelViewSet):
     """ViewSet CRUD para gerenciamento de filiais."""
