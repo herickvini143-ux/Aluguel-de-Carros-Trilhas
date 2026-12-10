@@ -1,7 +1,40 @@
 import re
 from datetime import date
 from rest_framework import serializers
-from .models import Carro
+from .models import Aluguel, Carro, Cliente, Filial
+
+class FilialSerializer(serializers.ModelSerializer):
+    """Serializer do model Filial com campos explícitos."""
+
+    class Meta:
+        model = Filial
+        fields = ["id", "nome", "cidade", "endereço", "telefone"]
+        read_only_fields = ["id"]
+
+class ClienteSerializer(serializers.ModelSerializer):
+    """Serializer do model Cliente com validção e normalização de CPF e CNH."""
+
+    class Meta:
+        model = Cliente
+        fields = ["id", "nome", "cpf", "cnh", "telefone"]
+        read_only_fields = ["id"]
+
+    def _validar_11_digitos(self, valor, nome_campo):
+        """Remove caracteres não numéricos e exige exatamente 11 dígitos."""
+        digitos = re.sub(r"\D", "", valor or "")
+        if len(digitos) != 11:
+            raise serializers.ValidationError(
+                f"{nome_campo} inválido. Informe exatamente 11 dígitos numéricos."
+            )
+        return digitos
+
+    def validate_cpf(self, value):
+        """Normaliza e valida o CPF com 11 dígitos numéricos."""
+        return self._validar_11_digitos(value, "CPF")
+
+    def validate_cnh(self, value):
+        """Normaliza e valida a CNH com 11 dígitos numéricos."""
+        return self._validar_11_digitos(value, "CNH")
 
 class CarroSerializer(serializers.ModelSerializer):
     """Serializer principal do modelo Carro com validações de entrada."""
