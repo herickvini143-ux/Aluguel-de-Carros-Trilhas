@@ -28,30 +28,13 @@ class ProtectedDestroyMixin:
                 status=status.HTTP_409_CONFLICT,
             )
 
-class ProtectedDestroyMixin:
-    """Converte ProtectedError em HTTP 409 Conflict ao tentar excluir registro em uso."""
-
-    mensagem_conflito = (
-        "Não é possível excluir este registro porque ele está vinculado a outros dados."
-    )
-
-    def destroy(self, request, *args, **kwargs):
-        """Intercepta bloqueio por PROTECT na exclusão e retorna HTTP 409 Conflict."""
-        try:
-            return super().destroy(request, *args, **kwargs)
-        except ProtectedError:
-            return Response(
-                {"detail": self.mensagem_conflito},
-                status=status.HTTP_409_CONFLICT,
-            )
-
-class FilialViewSet(viewsets.ModelViewSet):
+class FilialViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
     """ViewSet CRUD para gerenciamento de filiais."""
 
     queryset = Filial.objects.all()
     serializer_class = FilialSerializer
 
-class ClienteViewSet(viewsets.ModelViewSet):
+class ClienteViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
     """ViewSet CRUD para gerenciamento de clientes."""
 
     queryset = Cliente.objects.all()
@@ -63,20 +46,20 @@ class AluguelViewSet(viewsets.ModelViewSet):
     queryset = Aluguel.objects.all()
     serializer_class = AluguelSerializer
 
-class CarroViewSet(viewsets.ModelViewSet):
+class CarroViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
     """ViewSet base para operações CRUD de veículos."""
     queryset = Carro.objects.all().order_by("-criado_em")
     serializer_class = CarroSerializer
 #Filtra os carros com base na categoria e disponibilidade
-    def get_queryset(self)
+    def get_queryset(self):
         "Retorna os carros filtrando opicionalmente por ?filial=, ?categoria= e ?disponivel="
         queryset = super().get_queryset()
         filial_id = self.request.query_params.get("filial")
         categoria = self.request.query_params.get("categoria")
         disponivel = self.request.query_params.get("disponivel")
 
-        if filial_id:
-            queryset = queryset.filter(filial_id=filial_id)
+        if filial_id is not None and filial_id.isdigit():
+            queryset = queryset.filter(filial_id=int(filial_id))
         if categoria:
             queryset = queryset.filter(categoria=categoria)
         if disponivel is not None:
@@ -102,21 +85,21 @@ class CarroViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK,
         )
 #Ação para devolver um carro
-@action(detail=True, methods=["post"])
-def devolver(self, request, pk=None):
-    carro = self.get_object()
+    @action(detail=True, methods=["post"])  # <--- indentado dentro de CarroViewSet
+    def devolver(self, request, pk=None):
+        carro = self.get_object()
     #Verifica se o carro já está disponível
-    if carro.disponivel:
+        if carro.disponivel:
+            return Response(
+                {"erro": "Este carro já está disponível."},
+                    status=status.HTTP_409_CONFLICT,
+            )
+        carro.disponivel = True
+        carro.save()
         return Response(
-            {"erro": "Este carro já está disponível."},
-                status=status.HTTP_409_CONFLICT,
+            {"mensagem": "Carro devolvido com sucesso."},
+            status=status.HTTP_200_OK,
         )
-    carro.disponivel = True
-    carro.save()
-    return Response(
-        {"mensagem": "Carro devolvido com sucesso."},
-        status=status.HTTP_200_OK,
-    )
 #Resumo da frota de carros
 @api_view(["GET"])
 def resumo(request):
