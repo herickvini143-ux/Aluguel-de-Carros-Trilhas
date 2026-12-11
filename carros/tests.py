@@ -1,13 +1,19 @@
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
-from .models import Carro
+from .models import Carro, Filial
 
 
 class CarroAPITests(APITestCase):
     """Suíte de testes automatizados para a API de Aluguel de Carros (Grupo 21)."""
 
     def setUp(self):
+        self.filial = Filial.objects.create(
+            nome="Filial Central",
+            cidade="São Paulo",
+            endereco="Av. Paulista, 1000",
+            telefone="(11) 1234-5678",
+        )
         self.carro_disponivel = Carro.objects.create(
             modelo="Onix Plus",
             marca="Chevrolet",
@@ -16,6 +22,7 @@ class CarroAPITests(APITestCase):
             valor_diaria="125.00",
             categoria="economico",
             disponivel=True,
+            filial=self.filial,
         )
         self.carro_alugado = Carro.objects.create(
             modelo="Corolla",
@@ -25,6 +32,7 @@ class CarroAPITests(APITestCase):
             valor_diaria="210.00",
             categoria="sedan",
             disponivel=False,
+            filial=self.filial,
         )
         self.url_lista = "/api/carros/"
         self.url_resumo = "/api/carros/resumo/"
@@ -38,6 +46,7 @@ class CarroAPITests(APITestCase):
             "valor_diaria": "260.00",
             "categoria": "suv",
             "disponivel": True,
+            "filial": self.filial.id,
         }
         response = self.client.post(self.url_lista, payload, format="json")
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -75,6 +84,7 @@ class CarroAPITests(APITestCase):
             "valor_diaria": "145.00",
             "categoria": "sedan",
             "disponivel": True,
+            "filial": self.filial.id,
         }
         response = self.client.put(url_detalhe, payload, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -116,6 +126,7 @@ class CarroAPITests(APITestCase):
                 "ano": 1985,
                 "valor_diaria": "80.00",
                 "categoria": "economico",
+                "filial": self.filial.id,
             },
             format="json",
         )
@@ -132,6 +143,7 @@ class CarroAPITests(APITestCase):
                 "ano": 2024,
                 "valor_diaria": "120.00",
                 "categoria": "economico",
+                "filial": self.filial.id,
             },
             format="json",
         )
