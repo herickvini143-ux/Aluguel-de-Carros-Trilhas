@@ -12,6 +12,7 @@ class FilialAdmin(admin.ModelAdmin):
 @admin.register(Cliente)
 class ClienteAdmin(admin.ModelAdmin):
     list_display = ("nome", "cpf", "cnh", "telefone")
+    list_filter = ("nome",)
     search_fields = ("nome", "cpf", "cnh")
 
 
