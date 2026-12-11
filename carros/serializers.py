@@ -1,7 +1,140 @@
 import re
 from datetime import date
+from django.utils import timezone
 from rest_framework import serializers
-from .models import Carro
+from .models import Aluguel, Carro, Cliente, Filial
+
+class FilialSerializer(serializers.ModelSerializer):
+    """Serializer do model Filial com campos explícitos."""
+
+    class Meta:
+        model = Filial
+        fields = ["id", "nome", "cidade", "endereco", "telefone"]
+        read_only_fields = ["id"]
+
+class ClienteSerializer(serializers.ModelSerializer):
+    """Serializer do model Cliente com validção e normalização de CPF e CNH."""
+
+    class Meta:
+        model = Cliente
+        fields = ["id", "nome", "cpf", "cnh", "telefone"]
+        read_only_fields = ["id"]
+
+    def _validar_11_digitos(self, valor, nome_campo):
+        """Remove caracteres não numéricos e exige exatamente 11 dígitos."""
+        digitos = re.sub(r"\D", "", valor or "")
+        if len(digitos) != 11:
+            raise serializers.ValidationError(
+                f"{nome_campo} inválido. Informe exatamente 11 dígitos numéricos."
+            )
+        return digitos
+
+    def validate_cpf(self, value):
+        """Normaliza e valida o CPF com 11 dígitos numéricos."""
+        return self._validar_11_digitos(value, "CPF")
+
+    def validate_cnh(self, value):
+        """Normaliza e valida a CNH com 11 dígitos numéricos."""
+        return self._validar_11_digitos(value, "CNH")
+
+class AluguelSerializer(serializers.ModelSerializer):
+    """Serializer do model Aluguel com validação de datas e disponibilidade."""
+
+    class Meta:
+        model = Aluguel
+        fields = [
+            "id",
+            "carro",
+            "cliente",
+            "data_retirada",
+            "data_prevista_devolucao",
+            "data_devolucao",
+            "valor_total",
+            "status",
+        ]
+        read_only_fields = ["id"]
+
+    def validate_valor_total(self, value):
+        """Exige valor total positivo para a locação."""
+        if value <= 0:
+            raise serializers.ValidationError(
+                "O valor total deve ser maior que zero."
+            )
+        return value
+
+    def validate(self, attrs):
+        """Garante que a data prevista de devolução seja posterior à data de retirada."""
+        data_retirada = attrs.get(
+            "data_retirada", getattr(self.instance, "data_retirada", None)
+        )
+        data_prevista = attrs.get(
+            "data_prevista_devolucao",
+            getattr(self.instance, "data_prevista_devolucao", None),
+        )
+        data_devolucao = attrs.get( 
+            "data_devolucao",
+            getattr(self.instance, "data_devolucao", None),
+        )
+        carro = attrs.get(
+            "carro",
+            getattr(self.instance, "carro", None),
+        )
+        if data_retirada and data_prevista and data_prevista <= data_retirada:
+            raise serializers.ValidationError(
+                {
+                    "data_prevista_devolucao": (
+                        "A data prevista de devolução deve ser posterior à data de retirada."
+                    )
+                }  
+            )
+        if self.instance is None and carro is not None and not carro.disponivel:
+            raise serializers.ValidationError(
+                {"carro": "Este carro não está disponível para aluguel no momento."}
+            )
+        return attrs
+
+    def _sincronizar_disponibilidade(self, aluguel):
+        carro = aluguel.carro
+        if not carro:
+            return
+
+        status_str = (getattr(aluguel, "status", "") or "").strip().lower()
+        encerrado = bool(getattr(aluguel, "data_devolucao", None)) or status_str in {  
+            "finalizado",
+            "finalizada",
+            "concluido",
+            "concluído",
+            "devolvido",
+            "cancelado",
+            "cancelada",
+        }
+
+        if encerrado: 
+            if not getattr(aluguel, "data_devolucao", None) and hasattr(aluguel, "data_devolucao"):
+                aluguel.data_devolucao = timezone.now()
+                aluguel.save(update_fields=["data_devolucao"])
+            if carro.disponivel is not True:
+                carro.disponivel = True
+                carro.save(update_fields=["disponivel"])
+        else:
+            if carro.disponivel is not False:
+                carro.disponivel = False
+                carro.save(update_fields=["disponivel"])
+
+    def create(self, validated_data): 
+        aluguel = super().create(validated_data) 
+        self._sincronizar_disponibilidade(aluguel) 
+        return aluguel 
+
+    def update(self, instance, validated_data):  
+        carro_anterior = instance.carro
+        aluguel = super().update(instance, validated_data)
+        carro_atual = aluguel.carro
+        if carro_anterior and carro_atual and carro_anterior.pk != carro_atual.pk:
+            carro_anterior.disponivel = True 
+            carro_anterior.save(update_fields=["disponivel"]) 
+        self._sincronizar_disponibilidade(aluguel)
+        return aluguel
 
 class CarroSerializer(serializers.ModelSerializer):
     """Serializer principal do modelo Carro com validações de entrada."""
@@ -15,6 +148,7 @@ class CarroSerializer(serializers.ModelSerializer):
             "ano",
             "valor_diaria",
             "categoria",
+            "filial",
             "disponivel",
             "criado_em",
         ]

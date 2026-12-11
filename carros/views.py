@@ -1,21 +1,65 @@
+from django.db.models import ProtectedError
 from rest_framework import viewsets
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
 from rest_framework import status
-from .models import Carro
-from .serializers import CarroSerializer
+from .models import Aluguel, Carro, Cliente, Filial
+from .serializers import (
+    AluguelSerializer,
+    CarroSerializer,
+    ClienteSerializer,
+    FilialSerializer,
+)
 
+class ProtectedDestroyMixin:
+    """Converte ProtectedError em HTTP 409 Conflict ao tentar excluir registro em uso."""
 
-class CarroViewSet(viewsets.ModelViewSet):
+    mensagem_conflito = (
+        "Não é possível excluir este registro porque ele está vinculado a outros dados."
+    )
+
+    def destroy(self, request, *args, **kwargs):
+        """Intercepta bloqueio por PROTECT na exclusão e retorna HTTP 409 Conflict."""
+        try:
+            return super().destroy(request, *args, **kwargs)
+        except ProtectedError:
+            return Response(
+                {"detail": self.mensagem_conflito},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+class FilialViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
+    """ViewSet CRUD para gerenciamento de filiais."""
+
+    queryset = Filial.objects.all()
+    serializer_class = FilialSerializer
+
+class ClienteViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
+    """ViewSet CRUD para gerenciamento de clientes."""
+
+    queryset = Cliente.objects.all()
+    serializer_class = ClienteSerializer
+
+class AluguelViewSet(viewsets.ModelViewSet):
+    """ViewSet CRUD para gerenciamento de aluguéis."""
+
+    queryset = Aluguel.objects.all()
+    serializer_class = AluguelSerializer
+
+class CarroViewSet(ProtectedDestroyMixin, viewsets.ModelViewSet):
     """ViewSet base para operações CRUD de veículos."""
     queryset = Carro.objects.all().order_by("-criado_em")
     serializer_class = CarroSerializer
 #Filtra os carros com base na categoria e disponibilidade
     def get_queryset(self):
+        "Retorna os carros filtrando opicionalmente por ?filial=, ?categoria= e ?disponivel="
         queryset = super().get_queryset()
+        filial_id = self.request.query_params.get("filial")
         categoria = self.request.query_params.get("categoria")
         disponivel = self.request.query_params.get("disponivel")
 
+        if filial_id is not None and filial_id.isdigit():
+            queryset = queryset.filter(filial_id=int(filial_id))
         if categoria:
             queryset = queryset.filter(categoria=categoria)
         if disponivel is not None:
@@ -37,25 +81,25 @@ class CarroViewSet(viewsets.ModelViewSet):
         carro.disponivel = False
         carro.save()
         return Response(
-                        {"mensagem": "Carro alugado com sucesso."},
-                        status=status.HTTP_200_OK,
-                    )
+            {"mensagem": "Carro alugado com sucesso."},
+            status=status.HTTP_200_OK,
+        )
 #Ação para devolver um carro
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"])  # <--- indentado dentro de CarroViewSet
     def devolver(self, request, pk=None):
         carro = self.get_object()
-#Verifica se o carro já está disponível
+    #Verifica se o carro já está disponível
         if carro.disponivel:
             return Response(
                 {"erro": "Este carro já está disponível."},
-                status=status.HTTP_409_CONFLICT,
+                    status=status.HTTP_409_CONFLICT,
             )
         carro.disponivel = True
         carro.save()
         return Response(
-                        {"mensagem": "Carro devolvido com sucesso."},
-                        status=status.HTTP_200_OK,
-                    )
+            {"mensagem": "Carro devolvido com sucesso."},
+            status=status.HTTP_200_OK,
+        )
 #Resumo da frota de carros
 @api_view(["GET"])
 def resumo(request):
