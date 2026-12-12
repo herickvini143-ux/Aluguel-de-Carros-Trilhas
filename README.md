@@ -185,26 +185,74 @@ erDiagram
 
 ---
 
-## 5. Tabela de Endpoints
+## 5. Tabela de Endpoints Atualizada
 
-| Verbo | Rota | Descrição | Status de Sucesso | Erros Mapeados |
-| :--- | :--- | :--- | :---: | :---: |
-| `GET` | `/api/carros/` | Lista todos os carros (aceita `?categoria=` e `?disponivel=true\|false`). | `200 OK` | — |
-| `POST` | `/api/carros/` | Cadastra um novo veículo na frota com validação de placa, ano e diária. | `201 Created` | `400 Bad Request` |
-| `GET` | `/api/carros/{id}/` | Consulta os detalhes de um veículo específico pelo `id`. | `200 OK` | `404 Not Found` |
-| `PUT` | `/api/carros/{id}/` | Atualiza todos os dados de um veículo existente. | `200 OK` | `400`, `404` |
-| `PATCH` | `/api/carros/{id}/` | Atualiza parcialmente um ou mais campos de um veículo. | `200 OK` | `400`, `404` |
-| `DELETE` | `/api/carros/{id}/` | Remove um veículo do cadastro. | `204 No Content` | `404 Not Found` |
-| `POST` | `/api/carros/{id}/alugar/` | Marca um veículo disponível como alugado (`disponivel: false`). | `200 OK` | `404`, `405`, `409` |
-| `POST` | `/api/carros/{id}/devolver/` | Marca um veículo alugado como disponível (`disponivel: true`). | `200 OK` | `404`, `405`, `409` |
-| `GET` | `/api/carros/resumo/` | Retorna o total de veículos, quantos estão disponíveis e quantos estão alugados. | `200 OK` | — |
+| Recurso | Verbo | Rota | Descrição | Status de Sucesso | Erros Mapeados |
+| :--- | :--- | :--- | :--- | :---: | :---: |
+| **Filiais** | `GET` | `/api/filiais/` | Lista todas as filiais cadastradas. | `200 OK` | — |
+| **Filiais** | `POST` | `/api/filiais/` | Cadastra uma nova filial (`nome` + `cidade` únicos). | `201 Created` | `400 Bad Request` |
+| **Filiais** | `GET` / `PUT` / `PATCH` / `DELETE` | `/api/filiais/{id}/` | Detalha, atualiza ou remove uma filial (bloqueado se houver carros vinculados). | `200` / `204` | `400`, `404`, `409` |
+| **Clientes** | `GET` | `/api/clientes/` | Lista todos os clientes cadastrados. | `200 OK` | — |
+| **Clientes** | `POST` | `/api/clientes/` | Cadastra um cliente validando e normalizando CPF e CNH (11 dígitos). | `201 Created` | `400 Bad Request` |
+| **Clientes** | `GET` / `PUT` / `PATCH` / `DELETE` | `/api/clientes/{id}/` | Detalha, atualiza ou remove um cliente (bloqueado se houver aluguéis vinculados). | `200` / `204` | `400`, `404`, `409` |
+| **Carros** | `GET` | `/api/carros/` | Lista todos os carros (aceita `?categoria=` e `?disponivel=true\|false`). | `200 OK` | — |
+| **Carros** | `POST` | `/api/carros/` | Cadastra um novo veículo na frota (com vínculo opcional à `filial`). | `201 Created` | `400 Bad Request` |
+| **Carros** | `GET` / `PUT` / `PATCH` / `DELETE` | `/api/carros/{id}/` | Consulta, atualiza ou remove um veículo específico pelo `id`. | `200` / `204` | `400`, `404`, `409` |
+| **Carros** | `POST` | `/api/carros/{id}/alugar/` | Marca um veículo disponível como alugado (`disponivel: false`). | `200 OK` | `404`, `405`, `409` |
+| **Carros** | `POST` | `/api/carros/{id}/devolver/` | Marca um veículo alugado como disponível (`disponivel: true`). | `200 OK` | `404`, `405`, `409` |
+| **Carros** | `GET` | `/api/carros/resumo/` | Retorna o total de veículos, quantos estão disponíveis e quantos estão alugados. | `200 OK` | — |
+| **Aluguéis** | `GET` | `/api/alugueis/` | Lista todos os contratos de aluguel registrados. | `200 OK` | — |
+| **Aluguéis** | `POST` | `/api/alugueis/` | Cria um aluguel vinculando `carro` e `cliente`, validando datas e atualizando a disponibilidade do veículo. | `201 Created` | `400 Bad Request` |
+| **Aluguéis** | `GET` / `PUT` / `PATCH` / `DELETE` | `/api/alugueis/{id}/` | Detalha, atualiza/finaliza (liberando o carro) ou exclui um aluguel. | `200` / `204` | `400`, `404` |
 
 ---
 
 ## 6. Exemplos Reais de Requisição e Resposta (JSON)
 
-### `POST` — Cadastrar Veículo (`/api/carros/`)
-* **Requisição (`201 Created`):**
+### `POST` — Cadastrar Filial (`/api/filiais/`)
+* **Requisição:**
+  ```json
+  {
+      "nome": "Unidade Centro",
+      "cidade": "São Luís",
+      "endereco": "Av. Pedro II, 250",
+      "telefone": "98999990001"
+  }
+  ```
+* **Resposta (`201 Created`):**
+  ```json
+  {
+      "id": 1,
+      "nome": "Unidade Centro",
+      "cidade": "São Luís",
+      "endereco": "Av. Pedro II, 250",
+      "telefone": "98999990001"
+  }
+  ```
+
+### `POST` — Cadastrar Cliente (`/api/clientes/`)
+* **Requisição:**
+  ```json
+  {
+      "nome": "Maria Silva",
+      "cpf": "12345678901",
+      "cnh": "98765432100",
+      "telefone": "98988881111"
+  }
+  ```
+* **Resposta (`201 Created`):**
+  ```json
+  {
+      "id": 1,
+      "nome": "Maria Silva",
+      "cpf": "12345678901",
+      "cnh": "98765432100",
+      "telefone": "98988881111"
+  }
+  ```
+
+### `POST` — Cadastrar Veículo com Chave Estrangeira (`/api/carros/`)
+* **Requisição:**
   ```json
   {
       "modelo": "Onix Plus",
@@ -213,6 +261,7 @@ erDiagram
       "ano": 2024,
       "valor_diaria": "125.00",
       "categoria": "economico",
+      "filial": 1,
       "disponivel": true
   }
   ```
@@ -226,16 +275,87 @@ erDiagram
       "ano": 2024,
       "valor_diaria": "125.00",
       "categoria": "economico",
+      "filial": 1,
       "disponivel": true,
-      "criado_em": "2026-12-04T09:30:00.123456-03:00"
+      "criado_em": "2026-12-11T19:30:00.123456-03:00"
   }
   ```
 
----
+### `POST` — Registrar Aluguel (`/api/alugueis/`)
+> Ao criar um aluguel com `status: "ativo"`, o serializer valida se o veículo está disponível e atualiza automaticamente `carro.disponivel = false`. Ao encerrar (`status: "finalizado"` ou `"cancelado"`), o carro volta a ficar disponível.
 
-## 7. Testes e Evidências
+* **Requisição:**
+  ```json
+  {
+      "carro": 1,
+      "cliente": 1,
+      "data_retirada": "2026-12-12T10:00:00-03:00",
+      "data_prevista_devolucao": "2026-12-15T10:00:00-03:00",
+      "data_devolucao": null,
+      "valor_total": "375.00",
+      "status": "ativo"
+  }
+  ```
+* **Resposta (`201 Created`):**
+  ```json
+  {
+      "id": 1,
+      "carro": 1,
+      "cliente": 1,
+      "data_retirada": "2026-12-12T10:00:00-03:00",
+      "data_prevista_devolucao": "2026-12-15T10:00:00-03:00",
+      "data_devolucao": null,
+      "valor_total": "375.00",
+      "status": "ativo"
+  }
+  ```
 
-A coleção completa de requisições está salva e versionada na pasta `docs/`:
+### `GET` — Listar Veículos com Filtro (`/api/carros/?categoria=economico&disponivel=true`)
+* **Resposta (`200 OK`):**
+  ```json
+  [
+      {
+          "id": 1,
+          "modelo": "Onix Plus",
+          "marca": "Chevrolet",
+          "placa": "ABC1D23",
+          "ano": 2024,
+          "valor_diaria": "125.00",
+          "categoria": "economico",
+          "filial": 1,
+          "disponivel": true,
+          "criado_em": "2026-12-11T19:30:00.123456-03:00"
+      }
+  ]
+  ```
 
-* 📦 **Coleção de Testes (Postman / Thunder Client / Insomnia):** [`docs/colecao_testes_api_carros.json`](docs/colecao_testes_api_carros.json)
-* 🧪 **Testes Automatizados Django REST Framework:** [`carros/tests.py`](carros/tests.py) (execute com `python manage.py test`)
+### `GET` — Resumo da Frota (`/api/carros/resumo/`)
+* **Resposta (`200 OK`):**
+  ```json
+  {
+      "total": 2,
+      "disponiveis": 1,
+      "alugados": 1
+  }
+  ```
+
+### `PATCH` — Atualização Parcial (`/api/carros/1/`)
+* **Requisição:**
+  ```json
+  {
+      "valor_diaria": "139.90"
+  }
+  ```
+* **Resposta (`200 OK`):**
+  ```json
+  {
+      "id": 1,
+      "modelo": "Onix Plus",
+      "marca": "Chevrolet",
+      "placa": "ABC1D23",
+      "ano": 2024,
+      "valor_diaria": "139.90",
+      "categoria": "economico",
+      "filial": 1,
+      "disponivel": true,
+      "criado_em": "2026-12-11T19:30:00.123456-03:00"
