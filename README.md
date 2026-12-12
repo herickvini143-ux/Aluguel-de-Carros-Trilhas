@@ -4,7 +4,7 @@
 * **Tema:** Sistema de Gerenciamento e Locação de Frota de Veículos (API REST)
 * **Grupo:** Grupo 21 (Programa Trilhas)
 * **Integrantes:**
-  * Herick Vinícius (`@herickvini143-ux`)
+  * Herick Vinícius
   * João Gabriel Sousa Coelho
   * Isabelle Beckaman
   * Paulianny Moraes
@@ -47,7 +47,7 @@ Embora o escopo original mencione o MySQL 8.0, o projeto utiliza a imagem oficia
      ```bash
      cp .env.example .env
      ```
-   *O que fazer:* abra o `.env` recém-criado e confirme se as credenciais do banco (`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`) estão preenchidas. Nunca versione o arquivo `.env`.
+   *O que fazer:* abra o `.env` recém-criado e confirme se as credenciais do banco (`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_ROOT_PASSWORD`, `DB_HOST=127.0.0.1`, `DB_PORT=3306`) estão preenchidas.
 
 3. **Suba o banco de dados MySQL 8.4 com Docker Compose:**
    ```bash
@@ -359,3 +359,38 @@ erDiagram
       "filial": 1,
       "disponivel": true,
       "criado_em": "2026-12-11T19:30:00.123456-03:00"
+  }
+  ```
+
+### `POST` — Ações de Locação e Devolução (`/api/carros/1/alugar/` e `/api/carros/1/devolver/`)
+* **Resposta ao Alugar (`200 OK`):**
+  ```json
+  {
+      "mensagem": "Carro alugado com sucesso."
+  }
+  ```
+* **Resposta ao Devolver (`200 OK`):**
+  ```json
+  {
+      "mensagem": "Carro devolvido com sucesso."
+  }
+  ```
+
+---
+
+## 7. Testes e Evidências
+
+A coleção de requisições e os testes automatizados estão versionados no repositório:
+
+* 📦 **Coleção de Testes (Postman / Thunder Client / Insomnia):** [`docs/colecao_testes_api_carros.json`](docs/colecao_testes_api_carros.json)
+* 🧪 **Testes Automatizados Django REST Framework:** [`carros/tests.py`](carros/tests.py) (execute com `python manage.py test`)
+
+### Resumo dos Cenários de Erro Validados
+| Código HTTP | Cenário Testado | Endpoint | Resposta Esperada |
+| :---: | :--- | :--- | :--- |
+| **`400 Bad Request`** | Ano fora do intervalo (`1990` a `ano_atual + 1`) | `POST /api/carros/` | `{"ano": ["O ano do veículo deve estar entre 1990 e 2027."]}` |
+| **`400 Bad Request`** | Cadastro de placa já existente no banco | `POST /api/carros/` | `{"placa": ["carro com este placa já existe."]}` |
+| **`400 Bad Request`** | Aluguel com data prevista anterior/igual à retirada ou carro indisponível | `POST /api/alugueis/` | `{"data_prevista_devolucao": [...]}` / `{"carro": ["Este carro não está disponível para aluguel no momento."]}` |
+| **`404 Not Found`** | Consulta, edição ou exclusão de ID inexistente | `GET /api/carros/99999/` | `{"detail": "No Carro matches the given query."}` |
+| **`405 Method Not Allowed`** | Uso de verbo `GET` em rota exclusiva de `POST` | `GET /api/carros/1/alugar/` | `{"detail": "Método \"GET\" não permitido."}` |
+| **`409 Conflict`** | Alugar veículo já alugado ou devolver veículo já disponível | `POST /api/carros/1/alugar/` | `{"erro": "Este carro já está alugado."}` / `{"erro": "Este carro já está disponível."}` |
