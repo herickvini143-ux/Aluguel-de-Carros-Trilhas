@@ -4,6 +4,7 @@ from django.utils import timezone
 from rest_framework import serializers
 from .models import Aluguel, Carro, Cliente, Filial
 
+
 class FilialSerializer(serializers.ModelSerializer):
     """Serializer do model Filial com campos explícitos."""
 
@@ -12,8 +13,9 @@ class FilialSerializer(serializers.ModelSerializer):
         fields = ["id", "nome", "cidade", "endereco", "telefone"]
         read_only_fields = ["id"]
 
+
 class ClienteSerializer(serializers.ModelSerializer):
-    """Serializer do model Cliente com validção e normalização de CPF e CNH."""
+    """Serializer do model Cliente com validação e normalização de CPF e CNH."""
 
     class Meta:
         model = Cliente
@@ -29,13 +31,30 @@ class ClienteSerializer(serializers.ModelSerializer):
             )
         return digitos
 
+    def _validar_unicidade(self, campo, valor, mensagem):
+        """Garante unicidade após normalização, evitando erro 500 por IntegrityError."""
+        qs = Cliente.objects.filter(**{campo: valor})
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError(mensagem)
+
     def validate_cpf(self, value):
-        """Normaliza e valida o CPF com 11 dígitos numéricos."""
-        return self._validar_11_digitos(value, "CPF")
+        """Normaliza e valida o CPF com 11 dígitos numéricos e unicidade."""
+        cpf = self._validar_11_digitos(value, "CPF")
+        self._validar_unicidade(
+            "cpf", cpf, "Já existe um cliente cadastrado com este CPF."
+        )
+        return cpf
 
     def validate_cnh(self, value):
-        """Normaliza e valida a CNH com 11 dígitos numéricos."""
-        return self._validar_11_digitos(value, "CNH")
+        """Normaliza e valida a CNH com 11 dígitos numéricos e unicidade."""
+        cnh = self._validar_11_digitos(value, "CNH")
+        self._validar_unicidade(
+            "cnh", cnh, "Já existe um cliente cadastrado com esta CNH."
+        )
+        return cnh
+
 
 class AluguelSerializer(serializers.ModelSerializer):
     """Serializer do model Aluguel com validação de datas e disponibilidade."""
@@ -71,10 +90,6 @@ class AluguelSerializer(serializers.ModelSerializer):
             "data_prevista_devolucao",
             getattr(self.instance, "data_prevista_devolucao", None),
         )
-        data_devolucao = attrs.get( 
-            "data_devolucao",
-            getattr(self.instance, "data_devolucao", None),
-        )
         carro = attrs.get(
             "carro",
             getattr(self.instance, "carro", None),
@@ -85,7 +100,7 @@ class AluguelSerializer(serializers.ModelSerializer):
                     "data_prevista_devolucao": (
                         "A data prevista de devolução deve ser posterior à data de retirada."
                     )
-                }  
+                }
             )
         if self.instance is None and carro is not None and not carro.disponivel:
             raise serializers.ValidationError(
@@ -99,7 +114,7 @@ class AluguelSerializer(serializers.ModelSerializer):
             return
 
         status_str = (getattr(aluguel, "status", "") or "").strip().lower()
-        encerrado = bool(getattr(aluguel, "data_devolucao", None)) or status_str in {  
+        encerrado = bool(getattr(aluguel, "data_devolucao", None)) or status_str in {
             "finalizado",
             "finalizada",
             "concluido",
@@ -109,7 +124,7 @@ class AluguelSerializer(serializers.ModelSerializer):
             "cancelada",
         }
 
-        if encerrado: 
+        if encerrado:
             if not getattr(aluguel, "data_devolucao", None) and hasattr(aluguel, "data_devolucao"):
                 aluguel.data_devolucao = timezone.now()
                 aluguel.save(update_fields=["data_devolucao"])
@@ -121,23 +136,25 @@ class AluguelSerializer(serializers.ModelSerializer):
                 carro.disponivel = False
                 carro.save(update_fields=["disponivel"])
 
-    def create(self, validated_data): 
-        aluguel = super().create(validated_data) 
-        self._sincronizar_disponibilidade(aluguel) 
-        return aluguel 
+    def create(self, validated_data):
+        aluguel = super().create(validated_data)
+        self._sincronizar_disponibilidade(aluguel)
+        return aluguel
 
-    def update(self, instance, validated_data):  
+    def update(self, instance, validated_data):
         carro_anterior = instance.carro
         aluguel = super().update(instance, validated_data)
         carro_atual = aluguel.carro
         if carro_anterior and carro_atual and carro_anterior.pk != carro_atual.pk:
-            carro_anterior.disponivel = True 
-            carro_anterior.save(update_fields=["disponivel"]) 
+            carro_anterior.disponivel = True
+            carro_anterior.save(update_fields=["disponivel"])
         self._sincronizar_disponibilidade(aluguel)
         return aluguel
 
+
 class CarroSerializer(serializers.ModelSerializer):
     """Serializer principal do modelo Carro com validações de entrada."""
+
     class Meta:
         model = Carro
         fields = [
@@ -152,7 +169,7 @@ class CarroSerializer(serializers.ModelSerializer):
             "disponivel",
             "criado_em",
         ]
-        read_only_fields = ["id", "criado_em"]
+        read_only_fields = ["id", "disponivel", "criado_em"]
 
     def validate_valor_diaria(self, value):
         """Garante que o valor da diária seja estritamente positivo."""
@@ -163,11 +180,11 @@ class CarroSerializer(serializers.ModelSerializer):
         return value
 
     def validate_ano(self, value):
-        """Valida se o ano do veículo está entre 1990 e o próximo ano."""
+        """Valida se o ano do veículo está entre 2000 e o próximo ano."""
         ano_maximo = date.today().year + 1
-        if value < 1990 or value > ano_maximo:
+        if value < 2000 or value > ano_maximo:
             raise serializers.ValidationError(
-                f"O ano do veículo deve estar entre 1990 e {ano_maximo}."
+                f"O ano do veículo deve estar entre 2000 e {ano_maximo}."
             )
         return value
 
@@ -178,5 +195,12 @@ class CarroSerializer(serializers.ModelSerializer):
         if not re.match(padrao_placa, placa_formatada):
             raise serializers.ValidationError(
                 "Placa inválida. Use o padrão antigo (ABC1234) ou Mercosul (ABC1D23)."
+            )
+        qs = Carro.objects.filter(placa=placa_formatada)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError(
+                "Já existe um carro cadastrado com esta placa."
             )
         return placa_formatada
